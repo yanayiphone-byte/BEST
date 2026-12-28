@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <title>מיליונר לייב</title>
-<meta name="claude:search" content="A Hebrew live trivia game show for iPhone, in the style of a TV millionaire quiz: 15 questions on a royal blue and gold stage, with a ring-of-lamps countdown clock, four answer plates, a prize ladder and an original suspense score. The host taps an answer, it locks, and the reveal comes in the last seconds. Made for streaming.">
+<meta name="claude:search" content="A Hebrew live trivia game show for iPhone, in the style of a TV millionaire quiz: 15 questions on a royal blue and gold stage, with a ring-of-lamps countdown clock, four answer plates, a prize ladder and an original suspense score. The host taps an answer, it locks, and the reveal comes in the last seconds. Winner and participant boards fill up from live chat. Made for streaming.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b2e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="מיליונר">
 <link rel="apple-touch-icon" href="icon.png">
@@ -81,6 +81,37 @@ footer{display:flex;gap:10px;align-items:center;justify-content:center;padding:0
 .live footer{position:absolute;inset:auto 0 calc(10px + env(safe-area-inset-bottom))}
 @media(max-height:600px){#q{min-height:72px}.ans{min-height:46px}}
 
+/* winners and participants, only while a question is on */
+.board,.chips,#cta{display:none}
+.stage{container-type:size}
+.boards .stage{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr) minmax(0,1fr);gap:6px 8px;padding:0 8px}
+.boards #clock{width:100%;aspect-ratio:auto;grid-area:1/2}.boards #ladder{grid-column:1/-1}
+.side{display:none}.boards .side{display:flex;flex-direction:column;justify-content:center;gap:6px;width:100%;height:100%;grid-row:1;overflow:hidden}
+.boards #right{grid-column:1}.boards #left{grid-column:3}
+.boards .board{display:block;width:100%;padding:2px;border-radius:13px;background:var(--gold);text-align:start}
+.board>div{padding:6px 7px;border-radius:11px;background:linear-gradient(180deg,#1b319f,#0b1354)}
+.board h2{display:flex;align-items:center;gap:5px;margin:0 0 4px;font:800 13px/1.2 Heebo,Arial;color:#ffe3a0}.board h2 b{margin-inline-start:auto;color:#fff;font-size:15px}
+.side ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.side li{display:flex;align-items:center;gap:6px;height:30px;font-size:13px}
+.side li b,.rank b,#full b{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx{flex:1;display:grid;line-height:1.15}small svg,.chips svg{width:13px;height:13px;vertical-align:-1.5px;margin-inline-end:3px}.tx small{font-weight:700;font-size:13px;color:#ffe3a0}
+#in li{height:21px;gap:5px}#in .av{width:18px;height:18px;font-size:10px}#in em{font:800 13px Heebo;color:#7dffc6;direction:ltr}.side .empty b,.side .note{color:#aebbf2;font-weight:500}
+.av{position:relative;flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font:700 13px Heebo,Arial;color:#fff}.av img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.md{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 12px/1 Heebo,Arial;background:#2a3b9c;color:#fff}.m1{background:#ffd45e;color:#3a2200}.m2{background:#dfe5f2;color:#222b45}.m3{background:#e09a62;color:#351700}
+.av .md{position:absolute;bottom:-4px;inset-inline-start:-4px;width:15px;height:15px;font-size:10px}
+#who.won{background:linear-gradient(#e0ffef,#22c783)}
+.boards .chips{display:grid;gap:4px}.chips span{display:flex;align-items:center;justify-content:center;gap:4px;height:24px;border-radius:12px;background:#0b1354d9;box-shadow:inset 0 0 0 1px #d9a13c;font-size:13px;font-weight:700;white-space:nowrap}.chips .off{opacity:.6}.chips bdi{color:#ffe3a0}
+.board h2{white-space:nowrap}.board h2>b{display:flex}#tag:not([hidden])+svg{display:none}.side b,.rank b,#full b{text-align:right}#tag{padding:0 5px;font-weight:700;border-radius:6px;background:#e0203f;color:#fff;font-size:11px;line-height:16px}#tag.demo{background:#fff;color:#0a1250}
+.boards #cta{display:block;position:absolute;inset:auto 0 calc(20px + env(safe-area-inset-bottom));text-align:center;font-weight:700;font-size:17px}#cta b{color:#ffd873;font-weight:800}
+.boards:has(#go:not([hidden])):not(.live) #cta{visibility:hidden}.boards.live #cta{position:static;font-size:15px;line-height:1.2}
+.live main{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+@container (max-height:172px){.chips{display:none!important}}@container (max-height:152px){.side li{height:27px;gap:4px}.board h2{margin:0}.board>div{padding:4px 7px}}@container (max-height:125px){.side li:nth-child(3){display:none}}
+ol{list-style:none;margin:0;padding:0}.rank{margin:0 14px;padding:4px 14px;border-radius:16px;background:linear-gradient(180deg,#1b319f,#0b1354);box-shadow:inset 0 0 0 2px #d9a13c}
+.rank li,#full li{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid #ffffff1f;font-size:17px}.rank li:last-child{border:0}.rank span:not(.av),#full span:not(.av){font-size:14px;color:var(--pale)}.rank small,#full small{min-width:56px;text-align:end;font-size:17px;font-weight:800;color:#ffe3a0}
+.live .rank li{min-height:36px}.live #answers:has(.rank){grid-template-columns:1fr}
+.box{padding:14px 0;border-bottom:1px solid #ffffff1f;display:grid;gap:10px}.box p{margin:0;color:var(--pale);font-size:14px}.box a{color:#ffd873}.box label{font-size:14px;color:var(--pale)}
+input:not([type=range]){width:100%;min-height:46px;margin-top:4px;padding:0 14px;border:1px solid #7e95f0;border-radius:12px;background:#0a1142;font-size:16px;user-select:text;-webkit-user-select:text}
+#add{display:flex;gap:8px;align-items:end}#add label{flex:1}.pc .ph,#tt:not(.pc) .pcx{display:none}#cs{color:#fff;font-weight:700}
+
 /* host panel */
 dialog{width:min(100%,560px);max-width:none;max-height:86dvh;margin:auto auto 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border:0;border-radius:24px 24px 0 0;background:#101a5c;color:#fff;overflow:auto}
 dialog::backdrop{background:#02041799}
@@ -96,12 +127,15 @@ input[type=range]{width:48%;height:44px;accent-color:#ffd873}
 <main id="app">
 <header><button class="ic" id="gear" aria-label="לוח בקרה"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button><div><b id="prize">מיליונר</b><span id="qno">15 שאלות עד המיליון</span></div><button class="ic" id="pause" aria-label="השהיה" hidden><svg viewBox="0 0 24 24"><path id="pi" d="M9 5v14M15 5v14"/></svg></button></header>
 <section class="stage">
+<div class="side" id="right"><button class="board" id="who" aria-label="משתתפים, לטבלה המלאה"><div><h2><span id="ph">משתתפים</span><b id="pn">0</b></h2><ul id="in"></ul></div></button><div class="chips"><span id="sk"><svg viewBox="0 0 20 20"><path fill="#ff8a3c" d="M10.5 1c.6 3.500 5 5.300 5 10.300a5.500 6 0 0 1-11 .2c0-2.200 1.100-3.600 2.200-4.700.2 1.500.8 2.200 1.500 2.500C8 6 8.700 3.300 10.500 1z"/></svg>רצף <bdi id="streak">×0</bdi></span><span>3 מהירים <bdi>+5</bdi></span></div></div>
 <svg id="clock" viewBox="0 0 320 320" role="img" aria-label="שעון">
 <defs><linearGradient id="g1" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff6cf"/><stop offset=".3" stop-color="#d9a13c"/><stop offset=".52" stop-color="#7a4b10"/><stop offset=".72" stop-color="#f4d17a"/><stop offset="1" stop-color="#8d5c17"/></linearGradient><linearGradient id="g2" x1="0" y1="1" x2=".5" y2="0"><stop stop-color="#fff1bd"/><stop offset=".45" stop-color="#8d5c17"/><stop offset="1" stop-color="#f6d683"/></linearGradient><linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffbe6"/><stop offset=".55" stop-color="#f0c257"/><stop offset="1" stop-color="#c98a22"/></linearGradient><radialGradient id="disc" cx=".5" cy=".36" r=".7"><stop stop-color="#3556e6"/><stop offset=".6" stop-color="#101d78"/><stop offset="1" stop-color="#060b38"/></radialGradient></defs>
 <circle cx="160" cy="166" r="150" fill="#0006"/><g id="dial"><circle cx="160" cy="160" r="152" fill="url(#g1)"/><circle cx="160" cy="160" r="146" fill="#0a1147"/><g id="lamps"></g><circle cx="160" cy="160" r="116" fill="url(#g2)"/><circle cx="160" cy="160" r="110" fill="url(#disc)"/><g id="facets"></g><path d="M60 118a108 108 0 0 1 200 0a140 80 0 0 0-200 0" fill="#fff" opacity=".13"/></g>
 <text id="num" x="160" y="180" class="word" direction="rtl">מיליונר</text><text id="sub" x="160" y="216" direction="rtl">מי לוקח את המיליון?</text></svg>
+<div class="side" id="left"><button class="board" aria-label="שלושת המובילים, לטבלה המלאה"><div><h2>TOP 3<b><span id="tag" hidden></span><svg width="16" height="16" viewBox="0 0 20 20"><path fill="#ffd45e" d="M5 2h10v2h3c0 4-1.500 6-4 6.500A5 5 0 0 1 11 13v2h3v3H6v-3h3v-2a5 5 0 0 1-3-2.500C3.500 10 2 8 2 4h3zm-1.300 3.600c.2 1.400.7 2.300 1.500 2.800L5 5.600zm12.600 0H15l-.2 2.800c.8-.5 1.300-1.400 1.500-2.800z"/></svg></b></h2><ul id="top"></ul></div></button></div>
 <div id="ladder" aria-hidden="true"></div></section>
 <div class="wire" style="--i:0"><h1 class="plate" id="q">מוכנים? השאלה הראשונה מחכה</h1></div>
+<div id="cta">כתבו <b>א</b>, <b>ב</b>, <b>ג</b> או <b>ד</b> בצ׳אט כדי להשתתף</div>
 <section id="answers" aria-live="polite"></section>
 <footer><button class="go" id="go">מתחילים</button></footer>
 </main>
@@ -111,14 +145,21 @@ input[type=range]{width:48%;height:44px;accent-color:#ffd873}
 <div class="row"><div>פריסת לייב<small>משאירה את תחתית המסך פנויה לתגובות</small></div><div class="seg" id="live"><button data-v="1">כן</button><button data-v="0">לא</button></div></div>
 <div class="row"><div>מעבר אוטומטי<small>לשאלה הבאה, 4 שניות אחרי הסיום</small></div><div class="seg" id="auto"><button data-v="1">כן</button><button data-v="0">לא</button></div></div>
 <div class="row"><label for="vol">עוצמת המוזיקה<small id="snd">הסאונד יופעל בהקשה הראשונה</small></label><input type="range" id="vol" min="0" max="100"></div>
+<div class="row"><div>טבלאות מנצחים ומשתתפים<small>10 לתשובה נכונה, 5 לשלושת המהירים, 5 לרצף של 3</small></div><div class="seg" id="board"><button data-v="1">כן</button><button data-v="0">לא</button></div></div>
+<div class="box" id="tt"><div class="row" style="border:0;min-height:0"><div>חיבור לצ׳אט של טיקטוק</div><div class="seg" id="src"><button data-v="ios">אייפון</button><button data-v="pc">מחשב</button></div></div>
+<p class="ph">דרך השירות Euler Stream: פותחים חשבון ב-<a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>, יוצרים API key ומדביקים כאן. המפתח נשמר רק במכשיר הזה.</p><p class="pcx">מפעילים את תוכנת TikFinity באותו מחשב, מתחברים בה ללייב ולוחצים כאן על חיבור.</p>
+<label class="ph">שם המשתמש שמשדר<input id="c_user" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="@username"></label><label class="ph">API key<input id="c_key" type="password" dir="ltr" autocomplete="off"></label>
+<div id="cs" role="status">לא מחובר</div><div class="acts" style="margin:0"><button class="go" id="con">חיבור לצ׳אט</button><button class="go soft" id="dm">הדגמת קהל</button></div>
+<form id="add"><label>הוספת 10 נקודות ידנית<input id="c_name" maxlength="30" placeholder="שם הצופה" autocomplete="off"></label><button class="go soft">הוספה</button></form><p id="added" role="status"></p></div>
 <div class="acts"><button class="go soft" id="prev">שאלה קודמת</button><button class="go soft" id="skip">שאלה הבאה</button><button class="go soft" id="test">בדיקת סאונד</button><button class="go soft" id="reset">משחק חדש</button></div></dialog>
+<dialog id="table" aria-labelledby="th"><div class="row"><div><h2 id="th">טבלת המנצחים</h2><small id="tn"></small></div><button class="go soft" id="tclose">סגירה</button></div><ol id="full"></ol></dialog>
 <script>
 /*QUESTIONS*/
 const PRIZES=[100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000],ABC="אבגד";
 const FINAL=5, HUSH=2, REVEAL=1.5;   // seconds left: suspense starts, music cuts to silence, truth is heard
 const AUDIO=/*AUDIO*/{};
 const $=id=>document.getElementById(id),body=document.body;
-const cfg={time:20,live:0,auto:1,vol:80};try{Object.assign(cfg,JSON.parse(localStorage.millionaire||"{}"))}catch(e){}
+const cfg={time:20,live:0,auto:1,vol:80,board:1,src:"ios",user:"",key:""};try{Object.assign(cfg,JSON.parse(localStorage.millionaire||"{}"))}catch(e){}
 const save=()=>{try{localStorage.millionaire=JSON.stringify(cfg)}catch(e){}};
 
 /* ---------- sound: everything is scheduled ahead on the audio clock, so it can't miss its moment ---------- */
@@ -182,10 +223,10 @@ function ask(i){
   $("answers").innerHTML=a.map((_,n)=>`<div class="wire" style="--i:${n+2}"><button class="plate ans" data-n="${n}"><span><em>${ABC[n]}</em><b></b><i></i></span></button></div>`).join("");
   document.querySelectorAll(".ans b").forEach((b,n)=>b.textContent=a[n]);
   $("app").classList.remove("in");void $("app").offsetWidth;$("app").classList.add("in");
-  lamps();mood("play");paint();sync();shot("enter",{gain:.8});awake()}
+  lamps();mood("play");crowdAsk();paint();sync();shot("enter",{gain:.8});awake()}
 function choose(n){if(G.phase!=="play"||G.paused||n===G.pick||G.D-elapsed()<=FINAL)return;
   G.pick=n;hush(snd.shots);shot("lock");mood("held");sync();paint();if(navigator.vibrate)navigator.vibrate(30)}
-function show(){G.shown=true;const v=verdict();G.res[G.i]=v==="none"?"seen":v;mood(v==="none"?"play":v);if(v==="ok")burst(G.i===14?220:80);paint()}
+function show(){G.shown=true;const v=verdict();G.res[G.i]=v==="none"?"seen":v;mood(v==="none"?"play":v);if(v==="ok")burst(G.i===14?220:80);crowdScore();paint()}
 function finish(){G.phase="done";G.doneAt=performance.now();const v=verdict();
   if(v==="ok")face(money(PRIZES[G.i]),"תשובה נכונה",1);else if(v==="bad")face("לא הפעם","התשובה הנכונה מסומנת",1);else face("זמן!","התשובה הנכונה מסומנת",1);
   snd.shots.push(...snd.cues.splice(0));paint()}
@@ -193,8 +234,8 @@ function next(){if(G.i>=QS.length-1)return final();ask(G.i+1)}
 function final(){const s=G.res.filter(r=>r==="ok").length,top=G.res.lastIndexOf("ok");G.phase="final";G.paused=false;
   if(G.res[14]!=="ok"){hush(snd.cues);hush(snd.shots);shot(s>7?"win":"reveal")}
   $("answers").innerHTML="";$("prize").textContent="סוף המשחק";$("qno").textContent=top<0?"":"השאלה הגבוהה שנענתה: "+money(PRIZES[top]);
-  face(`${s}/${QS.length}`,"תשובות נכונות",1);$("q").textContent=s===15?"מושלם! המיליון שלכם":s>7?"איזה משחק! תודה ששיחקתם":"תודה ששיחקתם, ננסה שוב?";mood(s>7?"held":"play");if(s>7)burst(180);paint()}
-function lobby(){hush(snd.cues);hush(snd.shots);Object.assign(G,{phase:"lobby",D:cfg.time,i:-1,pick:-1,paused:false,shown:false,res:[]});$("answers").innerHTML="";$("q").textContent="מוכנים? השאלה הראשונה מחכה";$("prize").textContent="מיליונר";$("qno").textContent="15 שאלות עד המיליון";face("מיליונר","מי לוקח את המיליון?",1);lamps();mood("lobby");paint()}
+  face(`${s}/${QS.length}`,"תשובות נכונות",1);$("q").textContent=s===15?"מושלם! המיליון שלכם":s>7?"איזה משחק! תודה ששיחקתם":"תודה ששיחקתם, ננסה שוב?";mood(s>7?"held":"play");if(crowd.all.size&&!G.res.some(r=>r==="ok"||r==="bad"))face(crowd.all.size,"השתתפו במשחק",1);boards();podium();if(s>7||ranked().length)burst(180);paint()}
+function lobby(){hush(snd.cues);hush(snd.shots);Object.assign(G,{phase:"lobby",D:cfg.time,i:-1,pick:-1,paused:false,shown:false,res:[]});$("answers").innerHTML="";$("q").textContent="מוכנים? השאלה הראשונה מחכה";$("prize").textContent="מיליונר";$("qno").textContent="15 שאלות עד המיליון";face("מיליונר","מי לוקח את המיליון?",1);lamps();mood("lobby");crowdReset();paint()}
 function pause(on){if(G.phase!=="play"||on===G.paused)return;const t=performance.now();
   if(on){G.pausedAt=t;G.paused=true;hush(snd.shots)}else{G.t0+=t-G.pausedAt;G.paused=false}sync();paint();soundState()}
 function frame(){
@@ -216,6 +257,8 @@ function sparks(){const t=performance.now(),d=Math.min(.05,(t-pt)/1000);pt=t;if(
 /* keep the phone awake */
 let lockW=null;async function awake(){try{if(!lockW||lockW.released)lockW=await navigator.wakeLock.request("screen")}catch(e){}}
 
+/*CROWD*/
+
 /* controls */
 for(const ev of["pointerdown","touchend","click"])document.addEventListener(ev,unlock,{capture:true,passive:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pause(true);else if(G.phase!=="lobby")awake()});
@@ -230,8 +273,8 @@ $("panel").onclose=()=>{clearTimeout(testT);if(G.phase!=="play")hush(snd.shots);
 $("skip").onclick=()=>{$("panel").close();G.i<14?ask(G.i+1):final()};$("prev").onclick=()=>{$("panel").close();ask(Math.max(0,G.i-1))};$("reset").onclick=()=>{$("panel").close();lobby()};
 let testT=0;$("test").onclick=async()=>{await ready;hush(snd.shots);if(!snd.ctx)return;const t=snd.ctx.currentTime;cue(snd.shots,"lock",snd.fx,t);cue(snd.shots,"held",snd.music,t+.4,{loop:8,fade:.6,end:t+4});cue(snd.shots,"suspense",snd.music,t+4,{gain:1.1});cue(snd.shots,"correct",snd.fx,t+7.5)};
 $("vol").value=cfg.vol;$("vol").oninput=e=>{cfg.vol=+e.target.value;volume();save()};
-for(const k of["time","live","auto"]){const show=()=>{$(k).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===+cfg[k]));body.classList.toggle("live",!!+cfg.live)};show();
+for(const k of["time","live","auto","board","src"]){const show=()=>{$(k).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===String(cfg[k])));body.classList.toggle("live",!!+cfg.live);$("tt").classList.toggle("pc",cfg.src==="pc");boards()};show();
   $(k).onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;
-    cfg[k]=+v;save();show();if(k==="time"&&G.phase==="lobby"){G.D=cfg.time;lamps()}}}
+    cfg[k]=k==="src"?v:+v;if(k==="src"&&crowd.want){crowd.want=false;connect()}save();show();if(k==="time"&&G.phase==="lobby"){G.D=cfg.time;lamps()}}}
 lobby();requestAnimationFrame(frame);
 </script></body></html>

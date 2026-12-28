@@ -5,7 +5,7 @@ const face=(n,f,w,u)=>`@font-face{font-family:"${n}";src:url(data:font/woff2;bas
 const HE="U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F",LA="U+0000-00FF,U+2000-206F,U+2212";
 const fonts=[face("Heebo","heebo-hebrew-wght-normal.woff2","100 900",HE),face("Heebo","heebo-latin-wght-normal.woff2","100 900",LA),face("Suez One","suez-one-hebrew-400-normal.woff2","400",HE)].join("\n");
 const audio=Object.fromEntries(fs.readdirSync(path.join(R,"audio")).filter(f=>f.endsWith(".mp3")).map(f=>[f.slice(0,-4),b64("audio/"+f)]));
-const html=rd("src/index.html").toString().replace("/*FONTS*/",()=>fonts).replace("/*QUESTIONS*/",()=>rd("src/questions.js").toString().trim()).replace("/*AUDIO*/{}",()=>JSON.stringify(audio));
+const html=rd("src/index.html").toString().replace("/*FONTS*/",()=>fonts).replace("/*QUESTIONS*/",()=>rd("src/questions.js").toString().trim()).replace("/*CROWD*/",()=>rd("src/crowd.js").toString().trim()).replace("/*AUDIO*/{}",()=>JSON.stringify(audio));
 fs.writeFileSync(path.join(R,"index.html"),html);
 const icon=fs.existsSync(path.join(R,"src/icon.png"))?b64("src/icon.png"):"";
 fs.writeFileSync(path.join(R,"worker.js"),`const HTML=${JSON.stringify(html)};
