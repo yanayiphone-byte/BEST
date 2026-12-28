@@ -170,6 +170,8 @@ const FINAL=5, HUSH=2, REVEAL=1.5;   // seconds left: suspense starts, music cut
 const AUDIO=/*AUDIO*/{};
 const $=id=>document.getElementById(id),body=document.body;
 const cfg={time:20,live:0,auto:1,vol:80,board:1,src:"ios",user:"",key:""};try{Object.assign(cfg,JSON.parse(localStorage.millionaire||"{}"))}catch(e){}
+/* personal set-up link: #k=<api key>&u=<username>. The part after # never leaves the phone */
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get("k")){cfg.key=h.get("k");cfg.src="ios"}if(h.get("u"))cfg.user=h.get("u");if(h.get("k")||h.get("u"))try{localStorage.millionaire=JSON.stringify(cfg)}catch(e){}}
 const save=()=>{try{localStorage.millionaire=JSON.stringify(cfg)}catch(e){}};
 
 /* ---------- sound: everything is scheduled ahead on the audio clock, so it can't miss its moment ---------- */
