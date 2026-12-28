@@ -95,8 +95,9 @@ function message(j){
 function connect(){
   clearTimeout(crowd.wait);if(crowd.ws){crowd.ws.onmessage=crowd.ws.onopen=crowd.ws.onclose=null;crowd.ws.close();crowd.ws=null}if(!crowd.want)return link("off","לא מחובר");
   const pc=cfg.src==="pc",user=(cfg.user||"").trim().replace(/^.*@/,"").replace(/[/?].*$/,"");
-  if(!pc&&(!user||!cfg.key)){crowd.want=false;return link("off","צריך שם משתמש ומפתח כדי להתחבר")}
-  if(crowd.demo)demo(0);link("try","מתחבר...");let w;try{w=crowd.ws=new WebSocket(pc?"ws://localhost:21213/":"wss://ws.eulerstream.com?"+new URLSearchParams({uniqueId:user,apiKey:cfg.key.trim(),"features.bundleEvents":"true"}))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
+  const shared=!pc&&user==="izhak_buznah"&&!cfg.key.trim();
+  if(!pc&&!shared&&(!user||!cfg.key)){crowd.want=false;return link("off","צריך שם משתמש ומפתח כדי להתחבר")}
+  if(crowd.demo)demo(0);link("try","מתחבר...");let w;try{w=crowd.ws=new WebSocket(shared?"wss://millionaire-live-chat.yanayiphone.workers.dev/live":pc?"ws://localhost:21213/":"wss://ws.eulerstream.com?"+new URLSearchParams({uniqueId:user,apiKey:cfg.key.trim(),"features.bundleEvents":"true"}))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
   w.onopen=()=>{if(pc){crowd.retry=0;link("on","מחובר, התגובות נכנסות")}else link("try","מחובר לשירות, מחכה ללייב...")};
   w.onmessage=e=>{let j;try{j=JSON.parse(e.data)}catch(x){return}if(crowd.state!=="on"&&(j.messages||[j]).some(m=>/^Webcast|roomInfo|tiktok.connect/.test(m&&m.type||""))){crowd.retry=0;link("on","מחובר, התגובות נכנסות")}message(j)};
   w.onclose=e=>{crowd.ws=null;const stop={4401:"המפתח לא תקין",4403:"למפתח אין הרשאה ללייב הזה",4400:"שם המשתמש לא תקין"}[e.code];

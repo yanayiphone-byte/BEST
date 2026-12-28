@@ -164,8 +164,8 @@ body.boards:not(.live) #cta{font-size:14px}
 <div class="row"><label for="vol">עוצמת המוזיקה<small id="snd">הסאונד יופעל בהקשה הראשונה</small></label><input type="range" id="vol" min="0" max="100"></div>
 <div class="row"><div>טבלאות מנצחים ומשתתפים<small>תשובה נכונה שווה את סכום השאלה. 3 המהירים ורצף של 3: עוד 50% כל אחד</small></div><div class="seg" id="board"><button data-v="1">כן</button><button data-v="0">לא</button></div></div>
 <div class="box" id="tt"><div class="row" style="border:0;min-height:0"><div>חיבור לצ׳אט של טיקטוק</div><div class="seg" id="src"><button data-v="ios">אייפון</button><button data-v="pc">מחשב</button></div></div>
-<p class="ph">דרך השירות Euler Stream: פותחים חשבון ב-<a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>, יוצרים API key ומדביקים כאן. המפתח נשמר רק במכשיר הזה.</p><p class="pcx">מפעילים את תוכנת TikFinity באותו מחשב, מתחברים בה ללייב ולוחצים כאן על חיבור.</p>
-<label class="ph">שם המשתמש שמשדר<input id="c_user" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="@username"></label><label class="ph">API key<input id="c_key" type="password" dir="ltr" autocomplete="off"></label>
+<p class="ph">חיבור אוטומטי ללייב של <bdi>@izhak_buznah</bdi> דרך Euler Stream. אין צורך להזין מפתח. החיבור מתבצע דרך שרת המשחק.</p><p class="pcx">מפעילים את תוכנת TikFinity באותו מחשב, מתחברים בה ללייב ולוחצים כאן על חיבור.</p>
+<label class="ph">שם המשתמש שמשדר<input id="c_user" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="@username"></label><label class="ph">מפתח אישי (אופציונלי)<input id="c_key" type="password" dir="ltr" autocomplete="off"></label>
 <div id="cs" role="status">לא מחובר</div><div class="acts" style="margin:0"><button class="go" id="con">חיבור לצ׳אט</button><button class="go soft" id="dm">הדגמת קהל</button></div>
 <form id="add"><label>שחקן שלא דרך הצ׳אט<input id="c_name" maxlength="30" placeholder="שם הצופה" autocomplete="off"></label><button class="go soft">הוספה</button><button class="go soft" id="pay">זכייה</button></form><p id="added" role="status"></p></div>
 <div class="acts"><button class="go soft" id="prev">שאלה קודמת</button><button class="go soft" id="skip">שאלה הבאה</button><button class="go soft" id="test">בדיקת סאונד</button><button class="go soft" id="reset">משחק חדש</button></div></dialog>
@@ -177,10 +177,10 @@ const FINAL=5, HUSH=2, REVEAL=1.5;   // seconds left: suspense starts, music cut
 const AUDIO=/*AUDIO*/{};
 const $=id=>document.getElementById(id),body=document.body;
 const cfg={time:20,live:0,auto:1,vol:80,board:1,src:"ios",user:"",key:""};try{Object.assign(cfg,JSON.parse(localStorage.millionaire||"{}"))}catch(e){}
-cfg.user=cfg.user||"izhak_buznah";
-/* personal set-up link: #k=<api key>&u=<username>. The part after # never leaves the phone */
-{const h=new URLSearchParams(location.hash.slice(1));if(h.get("k")){cfg.reconnect=1;cfg.auto=1;cfg.board=1;cfg.key=h.get("k");cfg.src="ios"}if(h.get("u"))cfg.user=h.get("u");else if(h.get("k"))cfg.user="izhak_buznah";if(h.get("k")||h.get("u"))try{localStorage.millionaire=JSON.stringify(cfg)}catch(e){}}
-const save=()=>{try{localStorage.millionaire=JSON.stringify(cfg)}catch(e){}};
+Object.assign(cfg,{src:"ios",user:"izhak_buznah",key:"",auto:1,reconnect:1,board:1});
+/* Optional per-session override for existing personal links. */
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get("u")&&h.get("u")!=="izhak_buznah"&&h.get("k")){cfg.user=h.get("u");cfg.key=h.get("k")}}
+const save=()=>{try{localStorage.millionaire=JSON.stringify({...cfg,key:""})}catch(e){}};
 
 /* ---------- sound: everything is scheduled ahead on the audio clock, so it can't miss its moment ---------- */
 const snd={ctx:null,buf:{},cues:[],shots:[]};
@@ -306,9 +306,9 @@ $("vol").value=cfg.vol;$("vol").oninput=e=>{cfg.vol=+e.target.value;volume();sav
 for(const k of["time","live","auto","board","src"]){const show=()=>{$(k).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===String(cfg[k])));body.classList.toggle("live",!!+cfg.live);$("tt").classList.toggle("pc",cfg.src==="pc");boards()};show();
   $(k).onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;
     cfg[k]=k==="src"?v:+v;if(k==="src"&&crowd.want){connect()}save();show();if(k==="time"&&G.phase==="lobby"){G.D=cfg.time;lamps()}}}
-lobby();requestAnimationFrame(frame);
+save();lobby();requestAnimationFrame(frame);
 if(location.hash.includes("k="))try{history.replaceState(null,"",location.pathname+location.search)}catch{}
-if(cfg.reconnect!==0&&((cfg.src==="ios"&&cfg.user&&cfg.key)||cfg.src==="pc")){
+if(cfg.reconnect!==0&&((cfg.src==="ios"&&cfg.user&&(cfg.key||cfg.user==="izhak_buznah"))||cfg.src==="pc")){
   crowd.want=true;connect()
 }
 </script></body></html>

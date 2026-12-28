@@ -1,11 +1,11 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
 const node=()=>({classList:{add(){},remove(){},toggle(){}},style:{},dataset:{},append(){},prepend(){},replaceChildren(...a){this.items=a},setAttribute(){},querySelectorAll:()=>[],getBoundingClientRect(){},getContext(){},querySelector(){return null}})
 const ids={},document={body:node(),getElementById:k=>ids[k]??=node(),createElement:node,createElementNS:node,querySelectorAll:()=>[],addEventListener(){}}
-const ctx={document,location:{hash:'#k=test'},localStorage:{},URLSearchParams,navigator:{},Image:class{},window:{OfflineAudioContext:class{decodeAudioData(_,cb){cb({})}}},performance:{now:()=>0},WebSocket:class{constructor(url){ctx.url=url;ctx.sock=this}close(){}},requestAnimationFrame(){},matchMedia:()=>({matches:true}),setTimeout:()=>1,clearTimeout(){},Uint8Array,atob,console}
+const ctx={document,location:{hash:''},localStorage:{},URLSearchParams,navigator:{},Image:class{},window:{OfflineAudioContext:class{decodeAudioData(_,cb){cb({})}}},performance:{now:()=>0},WebSocket:class{constructor(url){ctx.url=url;ctx.sock=this}close(){}},requestAnimationFrame(){},matchMedia:()=>({matches:true}),setTimeout:()=>1,clearTimeout(){},Uint8Array,atob,console}
 vm.createContext(ctx)
 const run=s=>vm.runInContext(s,ctx,{filename:'game.js',displayErrors:false})
 run(fs.readFileSync('index.html','utf8').split('<script>').pop().split('</script>')[0])
-assert.match(ctx.url,/uniqueId=izhak_buznah/)
+assert.equal(ctx.url,'wss://millionaire-live-chat.yanayiphone.workers.dev/live')
 const send=data=>ctx.sock.onmessage({data:JSON.stringify(data)})
 const chat=(id,comment)=>send({messages:[{type:'WebcastChatMessage',data:{user:{idStr:id,nickname:'שחקן '+Math.random(),avatarThumb:{urlList:['https://example.org/photo']}},comment}}]})
 const connected=()=>send({type:'room.status',data:{state:'connected'}})
