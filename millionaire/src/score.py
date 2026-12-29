@@ -111,23 +111,6 @@ def suspense():
     M.add(boom(31,1.5,12,3),0,.8,0,.3); M.add(swell(3,300,2600,2.4),0,.5,0,.2)
     y=M.out(.9,.78); f=int(.045*SR); y[:,-f:]*=np.linspace(1,0,f); return y
 
-def correct():
-    M=Mix(3.6); M.add(boom(38,1.6,10,3),0,.8,0,.3)
-    for i,n in enumerate((62,66,69,74,78,81)): M.add(bell(n,2.4,.7),i*.07,.3,(-.5,.5)[i%2],.7)
-    for n,p in ((50,0),(57,-.4),(62,.4),(66,-.2),(69,.2)): M.add(brass(n,.42,1700,.015,.15),0,.24,p,.4)
-    for n,p in ((38,0),(50,0),(57,-.5),(62,.5),(66,-.3),(69,.3),(74,0)): M.add(brass(n,2.2,2000,.03,1.3),.42,.26,p,.5); 
-    for n,p in ((62,-.6),(69,.6),(74,.2)): M.add(strings(n,2.4,2400,.1,1.3,vib=.07),.42,.16,p,.6)
-    M.add(boom(38,1.6,8,3),.42,.8,0,.3)
-    for i,n in enumerate((86,90,93,98)): M.add(bell(n,1.6,.3),.5+i*.08,.09,(-.6,.6)[i%2],.9)
-    return M.out(1.7,.82)
-
-def wrong():
-    M=Mix(3.2); M.add(boom(33,2.2,12,2.2),0,1.,0,.35)
-    for t0,d,sh in ((0,.5,0),(.45,2.1,-1)):
-        for n,p in ((38,0),(50,-.3),(53,.3),(56,-.4),(59,.4)):
-            x=saws(n+sh,d,1000,4,.07,glide=0 if t0==0 else -1.3); M.add(x*env(len(x),.03,.2 if t0==0 else 1.5),t0,.27,p,.45)
-    M.add(boom(30,2,9,2.4),.45,.9,0,.35); M.add(bell(56,2.2,.5),0,.16,0,.8); return M.out(1.8,.78)
-
 def reveal():
     M=Mix(3.2); M.add(boom(36,1.6,9,3),0,.7,0,.3)
     for n,p in ((50,0),(57,-.4),(62,.4),(67,-.2),(69,.2)): M.add(strings(n,2.4,1500,.03,1.5,vib=.05),0,.22,p,.6)
@@ -139,18 +122,8 @@ def enter():
     for n,p in ((50,-.3),(57,.3),(62,0)): M.add(brass(n,1.2,1100,.02,.8),.5,.22,p,.6)
     return M.out(1.8,.7)
 
-def win():
-    M=Mix(9.5)
-    for t,d,c in ((0,1,(46,53,58,62,65)),(1,1,(48,55,60,64,67)),(2,2,(50,57,62,66,69)),(4,1,(55,59,62,67,71)),(5,1,(57,61,64,69,73)),(6,3.2,(50,57,62,66,69,74))):
-        M.add(boom(38,1.6,9,3),t,.8,0,.3)
-        for j,n in enumerate(c):
-            M.add(brass(n,d+.25,2000,.03,.3 if d<3 else 1.8),t,.26,(-.5,.5,-.2,.3,0,.1)[j],.5); M.add(strings(n+12 if j>2 else n,d+.4,2200,.08,.5 if d<3 else 1.8,vib=.07),t,.12,(.5,-.5)[j%2],.6)
-        for s in range(int(min(d,2)*8)): M.add(bell(c[s%len(c)]+24,1.2,.3),t+s*.125,.07,(-.6,.6)[s%2],.8)
-    for s in range(14): M.add(boom(38,.4,5,10),5.1+s*.065,.2+.03*s,0,.2)
-    return M.out(2.2,.85)
-
 S={'bed1':(lambda:bed(0),64),'bed2':(lambda:bed(1),64),'bed3':(lambda:bed(2),64),'held':(held,64),'lock':(lock,80),'suspense':(suspense,96),
-   'correct':(correct,96),'wrong':(wrong,80),'reveal':(reveal,80),'enter':(enter,80),'win':(win,96),
+   'reveal':(reveal,80),'enter':(enter,80),
    'tick':(lambda:np.array([tick(1450)]*2)*.55,64),'tock':(lambda:np.array([tick(1120)]*2)*.55,64)}
 os.makedirs(OUT,exist_ok=True)
 for n,(f,br) in S.items():
