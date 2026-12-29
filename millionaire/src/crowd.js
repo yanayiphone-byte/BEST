@@ -58,7 +58,7 @@ function boards(){
   room();if($("table").open)table()}
 /* the lobby fills up live, before the first question */
 function room(){const o=$("answers").querySelector(".room");if(G.phase!=="lobby"||!+cfg.board){if(o)o.remove();return}
-  const r=el("div","room"),n=crowd.all.size,l=[...crowd.all.values()].slice(+cfg.live?-4:-6).reverse(),u=el("ul");r.append(el("h2","",n?`${n===1?"שחקן אחד":n+" שחקנים"} במשחק`:"הכניסה פתוחה"),el("p","",G.count>0?`מתחילים בעוד ${G.count} שניות`:`כתבו "אני" בצ׳אט ותקבלו ${money(START)} לארנק`));
+  const r=el("div","room"),n=crowd.all.size,l=[...crowd.all.values()].slice(+cfg.live?-4:-6).reverse(),u=el("ul");r.append(el("h2","",n?`${n===1?"שחקן אחד":n+" שחקנים"} במשחק`:"הכניסה פתוחה"),el("p","",!live()?"השאלות ייפתחו לאחר זיהוי השידור":`כתבו "אני" בצ׳אט ותקבלו ${money(START)} לארנק`));
   u.append(...l.map(p=>{const i=el("li");i.append(face2(p),el("b","",p.n));return i}));r.append(u);o?o.replaceWith(r):$("answers").append(r)}
 function row(p,k){const r=el("li");r.append(el("i","md"+(k<3?" m"+(k+1):""),k+1),face2(p),el("b","",p.n));const c=el("span","",p.out?"הודח בשאלה "+p.out:p.c===0?"":p.c===1?"תשובה אחת":p.c+" תשובות"),s=purse(p,1);r.append(c,s);if(p.out)r.className="gone";return r}
 function table(){const a=ranked();$("tn").textContent=a.length?`${active().length} במשחק, ${a.length-active().length} הודחו. כסף וירטואלי, למשחק בלבד`:"הטבלה תתמלא כשצופים יכתבו בצ׳אט";$("full").replaceChildren(...a.slice(0,50).map(row))}
@@ -71,30 +71,45 @@ function champion(p){face([...p.n][0]||"?",stands(p)?"מקום ראשון":"הכ
   g.append(mk("path",{d:"M106 62L96 14l34 22 30-34 30 34 34-22-10 48z",fill:"url(#gt)",stroke:"#5a3608","stroke-width":3,"stroke-linejoin":"round"}))}
 
 /* connection: Euler Stream works straight from the phone, TikFinity from a computer that runs it */
-const link=(s,t)=>{if(s==="on"&&crowd.state!=="on")crowd.since=performance.now();crowd.state=s;$("cs").textContent=t;$("con").textContent=crowd.want?"ניתוק":"חיבור לצ׳אט";boards()};
+const link=(s,t)=>{if(s==="on"&&crowd.state!=="on")crowd.since=performance.now();crowd.state=s;
+  if(s!=="on"&&!crowd.demo){
+    G.startAt=G.count=0;
+    if(G.phase==="play"&&!G.paused){pause(true);crowd.resume=true}
+  }else if(crowd.resume&&!document.hidden&&!$("panel").open){crowd.resume=false;pause(false)}
+  if(G.phase==="lobby")$("q").textContent=t;
+  paint();$("cs").textContent=t;$("con").textContent=crowd.want?"ניתוק":"חיבור לצ׳אט";boards()};
 const pic=o=>{if(!o)return"";if(typeof o==="string")return o;const l=o.urlList||o.urls||o.url||[];return typeof l==="string"?l:l.find(u=>/^https:/.test(u)&&!/heic/.test(u))||l[0]||""};
 function message(j){
   if(j.event==="chat"&&j.data){const d=j.data;return heard(d.uniqueId||d.userId,d.nickname,d.profilePictureUrl,d.comment)}
   const old=performance.now()-crowd.since<1500;   // the first batch is chat history: those viewers join, their old messages are not answers
   for(const m of j.messages||[j])if(m&&m.type==="WebcastChatMessage"&&m.data){const d=m.data,u=d.user||d.userInfo||{};
     heard(String(u.uniqueId||u.displayId||u.userId||u.id||u.idStr||""),u.nickname||u.nickName,pic(u.avatarThumb)||pic(u.profilePicture)||pic(u.profilePictureUrl)||pic(u.avatarMedium)||pic(u.avatarLarge),old?"":d.comment??d.content,pic(u.avatarLarge)||pic(u.avatarMedium))}
-    else if(m&&m.type==="room.status"&&m.data&&m.data.state==="connected")link("on","מחובר, התגובות נכנסות")}
+    }
 function connect(){
-  clearTimeout(crowd.wait);if(crowd.ws){crowd.ws.onclose=null;crowd.ws.close();crowd.ws=null}if(!crowd.want)return link("off","לא מחובר");
+  clearTimeout(crowd.wait);if(crowd.ws){crowd.ws.onopen=crowd.ws.onmessage=crowd.ws.onclose=null;crowd.ws.close();crowd.ws=null}if(!crowd.want)return link("off","לא מחובר");
   const pc=cfg.src==="pc",user=(cfg.user||"").trim().replace(/^.*@/,"").replace(/[/?].*$/,"");
-  if(!pc&&(!user||!cfg.key)){crowd.want=false;return link("off","צריך שם משתמש ומפתח כדי להתחבר")}
-  demo(0);link("try","מתחבר...");let w;try{w=crowd.ws=new WebSocket(pc?"ws://localhost:21213/":"wss://ws.eulerstream.com?"+new URLSearchParams({uniqueId:user,apiKey:cfg.key.trim(),"features.bundleEvents":"true"}))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
-  w.onopen=()=>{if(pc){crowd.retry=0;link("on","מחובר, התגובות נכנסות")}else link("try","מחובר לשירות, מחכה ללייב...")};
-  w.onmessage=e=>{let j;try{j=JSON.parse(e.data)}catch(x){return}if(crowd.state!=="on"&&(j.messages||[j]).some(m=>/^Webcast|roomInfo|tiktok.connect/.test(m&&m.type||""))){crowd.retry=0;link("on","מחובר, התגובות נכנסות")}message(j)};
+  const shared=!pc&&user==="eitan2135";
+  if(!pc&&!shared&&(!user||!cfg.key)){crowd.want=false;return link("off","צריך שם משתמש ומפתח כדי להתחבר")}
+  if(crowd.demo)demo(0);link("try","בודק אם הלייב פעיל · @"+user);let w;try{w=crowd.ws=new WebSocket(shared?"wss://millionaire-live-chat.yanayiphone.workers.dev/live":pc?"ws://localhost:21213/":"wss://ws.eulerstream.com?"+new URLSearchParams({uniqueId:user,apiKey:cfg.key.trim(),"features.bundleEvents":"true"}))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
+  w.onopen=()=>link("try","ממתינים ללייב · @"+user);
+  w.onmessage=e=>{
+    let j;try{j=JSON.parse(e.data)}catch{return}
+    if(!j||crowd.ws!==w)return;
+    const events=Array.isArray(j.messages)?j.messages:[j];
+    const confirmed=events.some(m=>m?.type==="room.status"&&m.data?.state==="connected"&&(!shared||m.data.channel===user));
+    const direct=!shared&&events.some(m=>pc?m?.event==="chat"&&m.data:m?.type==="WebcastChatMessage"&&m.data||m?.type==="tiktok.connect"&&!m.data?.error);
+    if(crowd.state!=="on"&&(confirmed||direct)){crowd.retry=0;link("on","הלייב זוהה · @"+user)}
+    if(crowd.state==="on")message(j)
+  };
   w.onclose=e=>{crowd.ws=null;const stop={4401:"המפתח לא תקין",4403:"למפתח אין הרשאה ללייב הזה",4400:"שם המשתמש לא תקין"}[e.code];
     if(stop){crowd.want=false;return link("off",stop)}
-    const s=e.code===4404||e.code===4429?30:Math.min(60,3*2**crowd.retry++);
-    link("try",(e.code===4404||e.code===4005?"הלייב לא פעיל כרגע":e.code===4429?"יותר מדי חיבורים פתוחים":pc?"TikFinity לא נמצא במחשב הזה":"החיבור נפל")+`, מנסה שוב בעוד ${s} שניות`);crowd.wait=setTimeout(connect,s*1000)}}
+    const s=e.code===4404||e.code===4005||e.code===4429?30:Math.min(60,3*2**crowd.retry++);
+    link("try",(e.code===4404?"הלייב לא פעיל · @"+user:e.code===4005?"טרם זוהה לייב · @"+user:e.code===4429?"יותר מדי חיבורים פתוחים":pc?"TikFinity לא נמצא במחשב הזה":"החיבור נפל")+`, מנסה שוב בעוד ${s} שניות`);crowd.wait=setTimeout(connect,s*1000)}}
 function demo(on){if(crowd.demo){clearInterval(crowd.demo);crowd.demo=0;crowdReset(1)}
   if(on){const N="דניאל נועה יואב מאיה איתי שירה עומר תמר רון ליאן אדם יעל גיא הילה נדב אורי".split(" ");crowdReset(1);if(G.phase==="play")crowd.open=true;
     crowd.demo=setInterval(()=>{const k=Math.floor(Math.random()*N.length);if(G.i<0||G.phase==="final")return heard("demo"+k,N[k],"","אני");const g=QS[G.i][2];heard("demo"+k,N[k],"","אבגד"[Math.random()<.45+.5*(k<4)?g:Math.floor(Math.random()*4)])},650)}
   $("dm").textContent=on?"עצירת הדגמה":"הדגמת קהל";boards()}
-$("con").onclick=()=>{crowd.want=!crowd.want;cfg.on=+crowd.want;save();crowd.retry=0;connect()};$("dm").onclick=()=>{if(crowd.want){crowd.want=false;connect()}demo(!crowd.demo)};
+$("con").onclick=()=>{crowd.want=!crowd.want;cfg.on=+crowd.want;save();crowd.retry=0;connect()};$("dm").onclick=()=>{if(crowd.want){crowd.want=false;connect()}demo(!crowd.demo);lobby();if(!crowd.demo){crowd.want=true;connect()}};
 for(const k of["user","key"]){$("c_"+k).value=cfg[k]||"";$("c_"+k).oninput=e=>{cfg[k]=e.target.value;save()}}
 $("add").onsubmit=e=>{e.preventDefault();const n=$("c_name").value.trim();if(!n)return;const old=crowd.all.has("host:"+n),p=person("host:"+n,n),win=e.submitter&&e.submitter.id==="pay";
   if(win){p.out=0;p.p+=PRIZES[Math.max(0,G.i)];p.c++}$("added").textContent=`${n}: ${money(p.p)} בארנק`+(old&&!win?", כבר במשחק":"");$("c_name").value="";boards()};
