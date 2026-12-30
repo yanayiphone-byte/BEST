@@ -88,9 +88,9 @@ function message(j){
 function connect(){
   clearTimeout(crowd.wait);if(crowd.ws){crowd.ws.onopen=crowd.ws.onmessage=crowd.ws.onclose=null;crowd.ws.close();crowd.ws=null}if(!crowd.want)return link("off","לא מחובר");
   const pc=cfg.src==="pc",user=(cfg.user||"").trim().replace(/^.*@/,"").replace(/[/?].*$/,"");
-  const shared=!pc&&user==="eitan2135";
-  if(!pc&&!shared&&(!user||!cfg.key)){crowd.want=false;return link("off","צריך שם משתמש ומפתח כדי להתחבר")}
-  if(crowd.demo)demo(0);link("try","בודק אם הלייב פעיל · @"+user);let w;try{w=crowd.ws=new WebSocket(shared?"wss://millionaire-live-chat.yanayiphone.workers.dev/live":pc?"ws://localhost:21213/":"wss://ws.eulerstream.com?"+new URLSearchParams({uniqueId:user,apiKey:cfg.key.trim(),"features.bundleEvents":"true"}))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
+  const shared=!pc&&channels.includes(user);
+  if(!pc&&!shared){crowd.want=false;return link("off","יש לבחור חשבון מהרשימה")}
+  if(crowd.demo)demo(0);link("try","בודק אם הלייב פעיל · @"+user);let w;try{w=crowd.ws=new WebSocket(pc?"ws://localhost:21213/":"wss://millionaire-live-chat.yanayiphone.workers.dev/live?channel="+encodeURIComponent(user))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
   w.onopen=()=>link("try","ממתינים ללייב · @"+user);
   w.onmessage=e=>{
     let j;try{j=JSON.parse(e.data)}catch{return}
@@ -110,7 +110,18 @@ function demo(on){if(crowd.demo){clearInterval(crowd.demo);crowd.demo=0;crowdRes
     crowd.demo=setInterval(()=>{const k=Math.floor(Math.random()*N.length);if(G.i<0||G.phase==="final")return heard("demo"+k,N[k],"","אני");const g=QS[G.i][2];heard("demo"+k,N[k],"","אבגד"[Math.random()<.45+.5*(k<4)?g:Math.floor(Math.random()*4)])},650)}
   $("dm").textContent=on?"עצירת הדגמה":"הדגמת קהל";boards()}
 $("con").onclick=()=>{crowd.want=!crowd.want;cfg.on=+crowd.want;save();crowd.retry=0;connect()};$("dm").onclick=()=>{if(crowd.want){crowd.want=false;connect()}demo(!crowd.demo);lobby();if(!crowd.demo){crowd.want=true;connect()}};
-for(const k of["user","key"]){$("c_"+k).value=cfg[k]||"";$("c_"+k).oninput=e=>{cfg[k]=e.target.value;save()}}
+$("c_user").value=cfg.user;
+$("c_user").onchange=()=>{
+  const selected=$("c_user").value;
+  if(!channels.includes(selected)||selected===cfg.user)return;
+  if(crowd.demo)demo(0);
+  cfg.user=selected;cfg.src="ios";cfg.on=1;save();
+  $("tt").classList.remove("pc");
+  $("src").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v==="ios"));
+  crowd.want=true;crowd.retry=0;crowd.resume=false;G.auto=0;
+  clearTimeout(greeting);greeting=0;$("join").hidden=true;
+  crowdReset(true);lobby();connect();
+};
 $("add").onsubmit=e=>{e.preventDefault();const n=$("c_name").value.trim();if(!n)return;const old=crowd.all.has("host:"+n),p=person("host:"+n,n),win=e.submitter&&e.submitter.id==="pay";
   if(win){p.out=0;p.p+=PRIZES[Math.max(0,G.i)];p.c++}$("added").textContent=`${n}: ${money(p.p)} בארנק`+(old&&!win?", כבר במשחק":"");$("c_name").value="";boards()};
 for(const b of document.querySelectorAll(".board"))b.onclick=()=>{table();$("table").showModal()};

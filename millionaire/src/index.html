@@ -151,6 +151,8 @@ dialog h2{margin:0;font:400 24px "Suez One",Heebo,serif}
 input[type=range]{width:48%;height:44px;accent-color:#ffd873}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.acts .go{padding:8px;font-size:16px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#c_user{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px;border:1px solid #efc66a;border-radius:10px;color:#ffdf94;background:#0d205d;font:700 17px Heebo,Arial;cursor:pointer}
+#channelBox label{font-size:16px;font-weight:700;color:white}
 </style></head><body data-mood="lobby">
 <div class="set"><div class="wash"></div><div class="beam"></div><div class="beam"></div><div class="beam"></div><div class="beam"></div><div class="floor"></div></div>
 <main id="app">
@@ -172,14 +174,23 @@ input[type=range]{width:48%;height:44px;accent-color:#ffd873}
 </main>
 <canvas id="fx"></canvas><button id="hint" hidden>הקישו כאן להפעלת הסאונד</button>
 <dialog id="panel" aria-labelledby="pt"><div class="row"><h2 id="pt">לוח בקרה</h2><button class="go soft" id="close">סגירה</button></div>
+<div class="box" id="channelBox">
+<label for="c_user">חשבון טיקטוק לשידור</label>
+<select id="c_user" dir="ltr">
+<option value="eitan2135">@eitan2135</option>
+<option value="izhak_buznah">@izhak_buznah</option>
+<option value="www.tiktok.com19481">@www.tiktok.com19481</option>
+</select>
+<p>הבחירה נשמרת במכשיר. החלפת חשבון מאפסת את הסיבוב ומתחברת ללייב שנבחר.</p>
+</div>
 <div class="row"><div>זמן לשאלה<small>שינוי נכנס לתוקף בשאלה הבאה</small></div><div class="seg" id="time"><button data-v="15">15</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
 <div class="row"><div>פריסת לייב<small>משאירה את תחתית המסך פנויה לתגובות</small></div><div class="seg" id="live"><button data-v="1">כן</button><button data-v="0">לא</button></div></div>
 <div class="row"><div>אוטומטי מלא<small>שאלה אחרי שאלה, וכשהצ׳אט מחובר גם משחק אחרי משחק</small></div><div class="seg" id="auto"><button data-v="1">כן</button><button data-v="0">לא</button></div></div>
 <div class="row"><label for="vol">עוצמת המוזיקה<small id="snd">הסאונד יופעל בהקשה הראשונה</small></label><input type="range" id="vol" min="0" max="100"></div>
 <div class="row"><div>טבלאות מנצחים ומשתתפים<small>תשובה נכונה שווה את סכום השאלה. 3 המהירים ורצף של 3: עוד 50% כל אחד</small></div><div class="seg" id="board"><button data-v="1">כן</button><button data-v="0">לא</button></div></div>
-<div class="box" id="tt"><div class="row" style="border:0;min-height:0"><div>חיבור לצ׳אט של טיקטוק</div><div class="seg" id="src"><button data-v="ios">אייפון</button><button data-v="pc">מחשב</button></div></div>
-<p class="ph">המשחק מתחבר אוטומטית ללייב של <bdi>@eitan2135</bdi>. השאלות ייפתחו 20 שניות אחרי זיהוי השידור.</p><p class="pcx">מפעילים את תוכנת TikFinity באותו מחשב, מתחברים בה ללייב ולוחצים כאן על חיבור.</p>
-<label class="ph">שם המשתמש שמשדר<input id="c_user" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="@username"></label><label class="ph">מפתח אישי לערוץ אחר (אופציונלי)<input id="c_key" type="password" dir="ltr" autocomplete="off"></label>
+<div class="box" id="tt"><div class="row" style="border:0;min-height:0"><div>חיבור לצ׳אט של טיקטוק</div><div class="seg" id="src"><button data-v="ios">אוטומטי</button><button data-v="pc">TikFinity</button></div></div>
+<p class="ph">המשחק מתחבר אוטומטית לחשבון שנבחר. השאלות ייפתחו 20 שניות אחרי זיהוי השידור.</p><p class="pcx">מפעילים את תוכנת TikFinity באותו מחשב, מתחברים בה ללייב ולוחצים כאן על חיבור.</p>
+
 <div id="cs" role="status">לא מחובר</div><div class="acts" style="margin:0"><button class="go" id="con">חיבור לצ׳אט</button><button class="go soft" id="dm">הדגמת קהל</button></div>
 <form id="add"><label>שחקן שלא דרך הצ׳אט<input id="c_name" maxlength="30" placeholder="שם הצופה" autocomplete="off"></label><button class="go soft">הוספה</button><button class="go soft" id="pay">זכייה</button></form><p id="added" role="status"></p></div>
 <div class="acts"><button class="go soft" id="prev">שאלה קודמת</button><button class="go soft" id="skip">שאלה הבאה</button><button class="go soft" id="test">בדיקת סאונד</button><button class="go soft" id="reset">משחק חדש</button></div></dialog>
@@ -198,7 +209,8 @@ const FINAL=5, HUSH=2, REVEAL=1.5;   // seconds left: suspense starts, music cut
 const AUDIO=/*AUDIO*/{};
 const $=id=>document.getElementById(id),body=document.body;
 const cfg={time:20,live:0,auto:1,vol:80,board:1,src:"ios",on:0,user:"",key:""};try{Object.assign(cfg,JSON.parse(localStorage.millionaire||"{}"))}catch(e){}
-Object.assign(cfg,{user:"eitan2135",key:"",src:"ios",auto:1,on:1});
+const channels=["eitan2135","izhak_buznah","www.tiktok.com19481"];
+Object.assign(cfg,{user:channels.includes(cfg.user)?cfg.user:channels[0],key:"",src:"ios",auto:1,on:1});
 if(location.hash.includes("k="))try{history.replaceState(null,"",location.pathname+location.search)}catch{}
 const save=()=>{try{localStorage.millionaire=JSON.stringify(cfg)}catch(e){}};
 
