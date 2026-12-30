@@ -25,7 +25,7 @@ ctx.sock.onclose({code:4404})
 assert.equal(run('G.paused'),true)
 run('connect()');send('eitan2135')
 assert.equal(run('G.paused'),false)
-for(const name of ["izhak_buznah","www.tiktok.com19481","eitan2135"]){
+for(const name of ["izhak_buznah","www.tiktok.com19481","10.flag.master","eitan2135"]){
  const old=ctx.sock,previous=run("cfg.user")
  ids.c_user.value=name;ids.c_user.onchange()
  assert.equal(old.onmessage,null)
