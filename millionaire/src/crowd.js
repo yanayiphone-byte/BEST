@@ -105,14 +105,16 @@ function suspendLive(){
   releaseLive();link("try","החיבור יתחדש בחזרה למשחק");
 }
 // The provider shares one quota across all four channels. Respect its reset time across reloads.
+// Namespace the cached reset by credential generation, never by secret value.
+const resetStorageKey="millionaire.liveReset.v2";
 function quotaWait(reason){
   if(cfg.src==="pc")return false;
-  try{reason=reason||localStorage.liveReset}catch{}
+  try{reason=reason||localStorage[resetStorageKey]}catch{}
   const match=/^(day|hour|minute):(\d{13})$/.exec(reason||"");
   if(!match)return false;
   const reset=Number(match[2])+5000,delay=reset-Date.now();
   if(delay<=0||delay>90000000)return false;
-  try{localStorage.liveReset=reason}catch{}
+  try{localStorage[resetStorageKey]=reason}catch{}
   const label={day:"היומית",hour:"השעתית",minute:"לדקה"}[match[1]];
   const time=new Date(reset).toLocaleTimeString("he-IL",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
   link("try","מכסת הלייב "+label+" נוצלה · ניסיון אוטומטי ב־"+time+" שעון ישראל");
@@ -168,7 +170,7 @@ function demo(on){if(crowd.demo){clearInterval(crowd.demo);crowd.demo=0;crowdRes
   if(on){const N="דניאל נועה יואב מאיה איתי שירה עומר תמר רון ליאן אדם יעל גיא הילה נדב אורי".split(" ");crowdReset(1);if(G.phase==="play")crowd.open=true;
     crowd.demo=setInterval(()=>{const k=Math.floor(Math.random()*N.length);if(G.i<0||G.phase==="final")return heard("demo"+k,N[k],"","אני");const g=QS[G.i][2];heard("demo"+k,N[k],"","אבגד"[Math.random()<.45+.5*(k<4)?g:Math.floor(Math.random()*4)])},650)}
   $("dm").textContent=on?"עצירת הדגמה":"הדגמת קהל";boards()}
-$("con").onclick=()=>{crowd.want=!crowd.want;cfg.on=+crowd.want;save();crowd.retry=0;connect()};$("dm").onclick=()=>{if(crowd.want){crowd.want=false;connect()}demo(!crowd.demo);lobby();if(!crowd.demo){crowd.want=true;connect()}};
+$("con").onclick=()=>{crowd.want=!crowd.want;if(crowd.want&&cfg.src!=="pc")try{localStorage.removeItem(resetStorageKey)}catch{}cfg.on=+crowd.want;save();crowd.retry=0;connect()};$("dm").onclick=()=>{if(crowd.want){crowd.want=false;connect()}demo(!crowd.demo);lobby();if(!crowd.demo){crowd.want=true;connect()}};
 $("c_user").value=cfg.user;
 $("c_user").onchange=()=>{
   const selected=$("c_user").value;

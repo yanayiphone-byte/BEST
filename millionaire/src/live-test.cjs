@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
 const node=()=>({classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}},dataset:{},append(){},prepend(){},replaceChildren(...a){this.items=a},setAttribute(){},querySelectorAll:()=>[],getBoundingClientRect(){},getContext(){},querySelector(){return null}})
 const ids={},document={querySelector:()=>null,body:node(),getElementById:k=>ids[k]??=node(),createElement:node,createElementNS:node,querySelectorAll:()=>[],addEventListener(){}}
-const spoken=[];const ctx={innerHeight:800,document,location:{hash:''},localStorage:{},URLSearchParams,navigator:{},Image:class{},window:{SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{getVoices:()=>[{lang:"he-IL"}],speak:u=>{spoken.push(u.text);u.onend()},cancel(){}},OfflineAudioContext:class{decodeAudioData(_,cb){cb({})}}},performance:{now:()=>0},WebSocket:class{constructor(url){ctx.url=url;ctx.sock=this}close(){}},requestAnimationFrame(){},matchMedia:()=>({matches:true}),setTimeout:()=>1,clearTimeout(){},Uint8Array,atob,console}
+const spoken=[];const ctx={innerHeight:800,document,location:{hash:''},localStorage:{liveReset:"day:"+(Date.now()+3600000),removeItem(k){delete this[k]}},URLSearchParams,navigator:{},Image:class{},window:{SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{getVoices:()=>[{lang:"he-IL"}],speak:u=>{spoken.push(u.text);u.onend()},cancel(){}},OfflineAudioContext:class{decodeAudioData(_,cb){cb({})}}},performance:{now:()=>0},WebSocket:class{constructor(url){ctx.url=url;ctx.sock=this}close(){}},requestAnimationFrame(){},matchMedia:()=>({matches:true}),setTimeout:()=>1,clearTimeout(){},Uint8Array,atob,console}
 vm.createContext(ctx)
 const run=s=>vm.runInContext(s,ctx,{filename:'game.js',displayErrors:false})
 run(fs.readFileSync('index.html','utf8').split('<script>').pop().split('</script>')[0])
@@ -93,6 +93,9 @@ assert.match(ids.cs.textContent,/מכסת הלייב היומית/)
 run("connect();resumeLive()")
 assert.equal(ctx.sock,last)
 assert.equal(run("crowd.ws"),null)
+ids.con.onclick();ids.con.onclick()
+assert.notEqual(ctx.sock,last)
+assert.equal(run("localStorage[resetStorageKey]"),undefined)
 run("cfg.src='pc';connect()")
 assert.equal(ctx.url,"ws://localhost:21213/")
 setImmediate(()=>{assert.equal(released,true);console.log('PASS')})
