@@ -29,7 +29,7 @@ for(const name of ["izhak_buznah","www.tiktok.com19481","10.flag.master","eitan2
  const old=ctx.sock,previous=run("cfg.user")
  ids.c_user.value=name;ids.c_user.onchange()
  assert.equal(old.onmessage,null)
- assert.ok(ids.q.textContent.includes("\\u2066@"+name+"\\u2069"))
+ assert.equal(ids.q.textContent.split(" · ").pop(),String.fromCharCode(8294)+"@"+name+String.fromCharCode(8297))
  assert.equal(ids.q.textContent,ids.cs.textContent)
  if(name==="10.flag.master")assert.ok(ctx.url.endsWith("?channel=10.flag.master"))
  assert.equal(new URL(ctx.url).searchParams.get('channel'),name)

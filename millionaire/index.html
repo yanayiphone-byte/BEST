@@ -496,7 +496,7 @@ function connect(){
   clearTimeout(crowd.wait);if(crowd.ws){crowd.ws.onopen=crowd.ws.onmessage=crowd.ws.onclose=null;crowd.ws.close();crowd.ws=null}if(!crowd.want)return link("off","לא מחובר");
   const pc=cfg.src==="pc",user=(cfg.user||"").trim().replace(/^.*@/,"").replace(/[/?].*$/,"");
   // Isolate the display label from RTL punctuation. Keep the wire identifier unchanged.
-  const handle="\\u2066@"+user+"\\u2069";
+  const handle=String.fromCodePoint(0x2066)+"@"+user+String.fromCodePoint(0x2069);
   const shared=!pc&&channels.includes(user);
   if(!pc&&!shared){crowd.want=false;return link("off","יש לבחור חשבון מהרשימה")}
   if(crowd.demo)demo(0);link("try","בודק אם הלייב פעיל · "+handle);let w;try{w=crowd.ws=new WebSocket(pc?"ws://localhost:21213/":"wss://millionaire-live-chat.yanayiphone.workers.dev/live?channel="+encodeURIComponent(user))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
