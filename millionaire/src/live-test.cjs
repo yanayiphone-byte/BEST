@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
 const node=()=>({classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}},dataset:{},append(){},prepend(){},replaceChildren(...a){this.items=a},setAttribute(){},querySelectorAll:()=>[],getBoundingClientRect(){},getContext(){},querySelector(){return null}})
 const ids={},document={querySelector:()=>null,body:node(),getElementById:k=>ids[k]??=node(),createElement:node,createElementNS:node,querySelectorAll:()=>[],addEventListener(){}}
-const spoken=[];const ctx={innerHeight:800,document,location:{hash:''},localStorage:{},URLSearchParams,navigator:{},Image:class{},window:{SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{getVoices:()=>[{lang:"he-IL"}],speak:u=>spoken.push(u.text),cancel(){}},OfflineAudioContext:class{decodeAudioData(_,cb){cb({})}}},performance:{now:()=>0},WebSocket:class{constructor(url){ctx.url=url;ctx.sock=this}close(){}},requestAnimationFrame(){},matchMedia:()=>({matches:true}),setTimeout:()=>1,clearTimeout(){},Uint8Array,atob,console}
+const spoken=[];const ctx={innerHeight:800,document,location:{hash:''},localStorage:{},URLSearchParams,navigator:{},Image:class{},window:{SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{getVoices:()=>[{lang:"he-IL"}],speak:u=>{spoken.push(u.text);u.onend()},cancel(){}},OfflineAudioContext:class{decodeAudioData(_,cb){cb({})}}},performance:{now:()=>0},WebSocket:class{constructor(url){ctx.url=url;ctx.sock=this}close(){}},requestAnimationFrame(){},matchMedia:()=>({matches:true}),setTimeout:()=>1,clearTimeout(){},Uint8Array,atob,console}
 vm.createContext(ctx)
 const run=s=>vm.runInContext(s,ctx,{filename:'game.js',displayErrors:false})
 run(fs.readFileSync('index.html','utf8').split('<script>').pop().split('</script>')[0])
@@ -56,6 +56,7 @@ for(let game=0;game<2;game++){
   tick(20001)
   assert.equal(run("G.phase"),"done")
   if(!game&&!i){
+   assert.match(spoken.at(-1),/הדחה בעקבות טעות של two.*one.*150 שקלים.*בראש הטבלה, one.*1150/)
    join("one");join("two")
    assert.equal(run("crowd.all.get('one').p"),1150)
    assert.equal(run("crowd.all.get('two').out"),1)
@@ -68,5 +69,7 @@ for(let game=0;game<2;game++){
  assert.ok(run("active().length===2&&active().every(p=>p.p===1000)"))
 }
 assert.equal(seen.size,30)
+run("heard('one','one','',''+(1+QS[0][2]));show();final()")
+assert.match(spoken.at(-1),/במקום הראשון, one.*1150/)
 console.log('PASS')
 })

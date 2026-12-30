@@ -241,7 +241,7 @@ const speech=window.speechSynthesis;
 let voice=null,reading=null;
 function voices(){
   voice=speech?.getVoices().find(v=>/^(he|iw)(-|_|$)/i.test(v.lang));
-  $("voiceStatus").textContent=voice?"שאלות ותשובות · "+voice.name:"נדרש קול עברי במכשיר";
+  $("voiceStatus").textContent=voice?"הנחיה ותוצאות · "+voice.name:"נדרש קול עברי במכשיר";
 }
 voices();speech?.addEventListener?.("voiceschanged",voices);
 function quiet(){if(reading){reading=null;speech.cancel();volume()}}
@@ -257,11 +257,38 @@ function say(text){
     if(e?.error)$("voiceStatus").textContent="להפעלת הקריינות לחצו על כן"};
   try{speech.speak(u)}catch{reading=null;volume()}
 }
+// Read only short names, never chat text. Keep the recap bounded in busy rooms.
+function spokenName(p){
+  return p.n.replace(/[^א-תa-zA-Z0-9 ]/g," ").replace(/\s+/g," ").trim().slice(0,18)||"שחקן מספר "+(p.o+1);
+}
+function names(list,limit=2){
+  const more=list.length-limit;
+  return list.slice(0,limit).map(spokenName).join(", ")+(more>0?" ועוד "+more:"");
+}
+function recap(){
+  const parts=["התשובה הנכונה היא "+QS[G.i][1][QS[G.i][2]]];
+  const wrong=crowd.fell.filter(p=>crowd.now.has(p.id)),absent=crowd.fell.filter(p=>!crowd.now.has(p.id));
+  if(wrong.length)parts.push("הדחה בעקבות טעות של "+names(wrong));
+  if(absent.length)parts.push("הדחה אחרי שתי שאלות בלי תשובה, "+names(absent));
+  const wins=crowd.won,lead=ranked().find(stands);
+  if(wins.length){
+    const count=wrong.length+absent.length>3?1:2;
+    parts.push("תשובה נכונה של "+wins.slice(0,count).map(w=>spokenName(w.p)+", תוספת של "+w.add+" שקלים").join(". וגם "));
+    if(wins.length>count)parts.push("עוד "+(wins.length-count)+" ענו נכון וזכו בכסף וירטואלי");
+  }else parts.push(crowd.now.size?"אף אחד לא צדק הפעם":"הפעם לא התקבלו תשובות");
+  if(lead)parts.push("בראש הטבלה, "+spokenName(lead)+", עם "+lead.p+" שקלים");
+  if(G.i<14)parts.push(active().length?"ממשיכים לשאלה הבאה":"מצטרפים חדשים, עכשיו תורכם");
+  return parts.join(". ");
+}
+function announceFinal(){
+  const winner=ranked().find(stands);
+  say((winner?"במקום הראשון, "+spokenName(winner)+"! בקופה "+winner.p+" שקלים וירטואליים.":"המשחק הסתיים ללא מנצחים.")+(+cfg.auto?" כולם חוזרים למשחק הבא!":" תודה ששיחקתם!"));
+}
 function readQuestion(){
   const [q,a]=QS[G.i];
   say((G.i===0?"משחק חדש! ":"")+"שאלה "+(G.i+1)+". "+q+" "+a.map((v,i)=>(i+1)+", "+v).join(". "));
 }
-function volume(){if(snd.ctx){snd.music.gain.value=cfg.vol/100*(reading?.24:.85);snd.fx.gain.value=.95}}
+function volume(){if(snd.ctx){snd.music.gain.value=cfg.vol/100*(reading ? .24 : .85);snd.fx.gain.value=.95}}
 function cue(list,name,bus,at,{off=0,gain=1,fade=0,end=0,loop=0}={}){
   const c=snd.ctx,b=snd.buf[name];if(!c||!b)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;
   if(loop){s.loop=true;s.loopStart=1;s.loopEnd=1+loop;off=1+off%loop}
@@ -308,13 +335,13 @@ function ask(i){if(!live())return;if(G.phase==="lobby"||!QS.length)deal();G.coun
 /* by = the viewer who answered first. While the chat runs the game, a stray tap on the screen changes nothing */
 function choose(n,by){if(G.phase!=="play"||G.paused||n===G.pick||(!by&&(live()||G.D-elapsed()<=FINAL)))return;
   G.pick=n;if(by)mark();hush(snd.shots);shot("lock");if(G.D-elapsed()>FINAL)mood("held");sync();paint();if(navigator.vibrate)navigator.vibrate(30)}
-function show(){G.shown=true;const v=verdict();G.res[G.i]=v==="none"?"seen":v;mood(v==="none"?"play":v);if(v==="ok")burst(G.i===14?220:80);crowdScore();paint();say("התשובה הנכונה היא "+QS[G.i][1][QS[G.i][2]])}
+function show(){G.shown=true;const v=verdict();G.res[G.i]=v==="none"?"seen":v;mood(v==="none"?"play":v);if(v==="ok")burst(G.i===14?220:80);crowdScore();paint();say(recap())}
 function finish(){G.phase="done";G.doneAt=performance.now();const v=verdict();
   if(v==="ok")face(money(PRIZES[G.i]),"תשובה נכונה",1);else if(v==="bad")face("לא הפעם","התשובה הנכונה מסומנת",1);else face("זמן!","התשובה הנכונה מסומנת",1);
   if(crowd.all.size&&+cfg.board){const n=active().length;face(n,"",1);$("num").style.fontSize="96px";$("num").setAttribute("y",194);$("q").textContent=n?`${n===1?"שחקן אחד ממשיך":n+" ממשיכים"}${G.i===14?" עד המיליון!":" לשלב הבא"}`:"כולם הודחו! שחקנים חדשים, זה הזמן להיכנס";boards();knockout()}
   snd.shots.push(...snd.cues.splice(0));paint()}
 function next(){if(G.i>=QS.length-1)return final();ask(G.i+1)}
-function final(){say("המשחק הסתיים. תודה ששיחקתם!");const s=G.res.filter(r=>r==="ok").length,top=G.res.lastIndexOf("ok");koEnd();G.phase="final";G.paused=false;G.doneAt=performance.now();const champ=ranked().some(stands);
+function final(){announceFinal();const s=G.res.filter(r=>r==="ok").length,top=G.res.lastIndexOf("ok");koEnd();G.phase="final";G.paused=false;G.doneAt=performance.now();const champ=ranked().some(stands);
   if(G.res[14]!=="ok"){hush(snd.cues);hush(snd.shots);shot(s>7||champ?"win":"reveal")}
   $("answers").innerHTML="";$("prize").textContent="סוף המשחק";$("qno").textContent=top<0?"":"השאלה הגבוהה שנענתה: "+money(PRIZES[top]);
   face(`${s}/${QS.length}`,"תשובות נכונות",1);$("q").textContent=s===15?"מושלם! המיליון שלכם":s>7?"איזה משחק! תודה ששיחקתם":"תודה ששיחקתם, ננסה שוב?";mood(s>7||champ?"held":"play");if(crowd.all.size&&!G.res.some(r=>r==="ok"||r==="bad"))face(crowd.all.size,"השתתפו במשחק",1);boards();podium();if(s>7||champ)burst(180);paint()}
@@ -322,7 +349,7 @@ function lobby(){quiet();koEnd();hush(snd.cues);hush(snd.shots);Object.assign(G,
 /* with the chat connected the show runs itself: 20 seconds to join, 15 questions, winners, and again */
 function autostart(){const go=+cfg.auto&&live()&&!document.hidden&&!$("panel").open&&!$("table").open&&!$("go").disabled;
   if(!go){if(G.startAt){G.startAt=G.count=0;boards();paint()}return}
-  if(!G.startAt)G.startAt=performance.now()+20000;const n=Math.ceil((G.startAt-performance.now())/1000);
+  if(!G.startAt){G.startAt=performance.now()+20000;say("ברוכים הבאים! לכל משתתף אלף שקלים וירטואליים. כתבו בצ׳אט מספר מאחת עד ארבע. תשובה שגויה מדיחה עד המשחק הבא. בהצלחה!")}const n=Math.ceil((G.startAt-performance.now())/1000);
   if(n!==G.count){$("q").textContent=(crowd.demo?"הדגמה":"הלייב זוהה")+" · מתחילים בעוד "+Math.max(0,n)+" שניות";G.count=Math.max(0,n);soundState();if(n<=0)return $("go").onclick();boards();paint()}}
 function pause(on){if(!on&&!live())return;if(G.phase!=="play"||on===G.paused)return;const t=performance.now();
   if(on){quiet();G.pausedAt=t;G.paused=true;hush(snd.shots)}else{G.t0+=t-G.pausedAt;G.paused=false;if(!G.shown&&G.D-elapsed()>12)readQuestion()}sync();paint();soundState()}
@@ -333,7 +360,7 @@ function frame(){
     if(left<=FINAL&&!G.shown)mood("suspense");
     if(left<=REVEAL&&!G.shown)show();
     if(left<=0)finish()}
-  else if(G.phase==="done"&&live()&&+cfg.auto&&!$("panel").open&&performance.now()-G.doneAt>Math.max(G.i===14?7000:4000,koLen))next();
+  else if(G.phase==="done"&&live()&&+cfg.auto&&!$("panel").open&&(!reading||performance.now()-G.doneAt>22000)&&performance.now()-G.doneAt>Math.max(G.i===14?7000:4000,koLen))next();
   else if(G.phase==="final"&&+cfg.auto&&live()&&!$("panel").open&&!$("table").open&&!document.hidden){
     const seconds=Math.ceil((G.doneAt+10000-performance.now())/1000);
     if(seconds<=0){lobby();ask(0)}
