@@ -92,15 +92,48 @@ function message(j){
   for(const m of j.messages||[j])if(m&&["WebcastChatMessage","WebcastMemberMessage"].includes(m.type)&&m.data){const d=m.data,u=d.user||d.userInfo||{};
     heard(String(u.uniqueId||u.displayId||u.userId||u.id||u.idStr||""),u.nickname||u.nickName,pic(u.avatarThumb)||pic(u.profilePicture)||pic(u.profilePictureUrl)||pic(u.avatarMedium)||pic(u.avatarLarge),old||m.type!=="WebcastChatMessage"?"":d.comment??d.content,pic(u.avatarLarge)||pic(u.avatarMedium))}
     }
+// One owner per browser. Release the lock on hide, channel change or socket close.
+let generation=0,releaseOwner,heartbeat,hiddenTimer;
+function releaseLive(){
+  generation++;clearTimeout(crowd.wait);clearTimeout(heartbeat);clearTimeout(hiddenTimer);
+  const w=crowd.ws;crowd.ws=null;
+  if(w){w.onopen=w.onmessage=w.onclose=null;w.close()}
+  if(releaseOwner){releaseOwner();releaseOwner=null}
+}
+function suspendLive(){
+  if(!crowd.want)return;
+  releaseLive();link("try","החיבור יתחדש בחזרה למשחק");
+}
 function connect(){
-  clearTimeout(crowd.wait);if(crowd.ws){crowd.ws.onopen=crowd.ws.onmessage=crowd.ws.onclose=null;crowd.ws.close();crowd.ws=null}if(!crowd.want)return link("off","לא מחובר");
+  releaseLive();
+  if(!crowd.want)return link("off","לא מחובר");
+  if(document.hidden)return suspendLive();
+  const current=generation;
+  if(!navigator.locks?.request||cfg.src==="pc")return openLive();
+  navigator.locks.request("millionaire-live",{ifAvailable:true},lock=>{
+    if(generation!==current)return;
+    if(!lock){link("try","המשחק מחובר בלשונית אחרת · ממתינים לחיבור פנוי");crowd.wait=setTimeout(connect,5000);return}
+    const held=new Promise(resolve=>releaseOwner=resolve);
+    openLive();return held
+  }).catch(()=>{if(current===generation&&!crowd.ws)openLive()})
+}
+function openLive(){
   const pc=cfg.src==="pc",user=(cfg.user||"").trim().replace(/^.*@/,"").replace(/[/?].*$/,"");
   // Isolate the display label from RTL punctuation. Keep the wire identifier unchanged.
   const handle=String.fromCodePoint(0x2066)+"@"+user+String.fromCodePoint(0x2069);
   const shared=!pc&&channels.includes(user);
-  if(!pc&&!shared){crowd.want=false;return link("off","יש לבחור חשבון מהרשימה")}
-  if(crowd.demo)demo(0);link("try","בודק אם הלייב פעיל · "+handle);let w;try{w=crowd.ws=new WebSocket(pc?"ws://localhost:21213/":"wss://millionaire-live-chat.yanayiphone.workers.dev/live?channel="+encodeURIComponent(user))}catch(e){crowd.want=false;return link("off","החיבור נחסם בדפדפן הזה")}
-  w.onopen=()=>link("try","ממתינים ללייב · "+handle);
+  if(!pc&&!shared){crowd.want=false;releaseLive();return link("off","יש לבחור חשבון מהרשימה")}
+  if(crowd.demo)demo(0);link("try","בודק אם הלייב פעיל · "+handle);let w;try{w=crowd.ws=new WebSocket(pc?"ws://localhost:21213/":"wss://millionaire-live-chat.yanayiphone.workers.dev/live?channel="+encodeURIComponent(user))}catch(e){crowd.want=false;releaseLive();return link("off","החיבור נחסם בדפדפן הזה")}
+  w.onopen=()=>{
+    if(w!==crowd.ws)return;
+    link("try","ממתינים ללייב · "+handle);
+    function ping(){
+      if(w!==crowd.ws||w.readyState!==1)return;
+      try{w.send("ping")}catch{return w.close()}
+      heartbeat=setTimeout(ping,15000)
+    }
+    if(shared)ping()
+  };
   w.onmessage=e=>{
     let j;try{j=JSON.parse(e.data)}catch{return}
     if(!j||crowd.ws!==w)return;
@@ -110,10 +143,10 @@ function connect(){
     if(crowd.state!=="on"&&(confirmed||direct)){crowd.retry=0;link("on","הלייב זוהה · "+handle)}
     if(crowd.state==="on")message(j)
   };
-  w.onclose=e=>{crowd.ws=null;const stop={4401:"המפתח לא תקין",4403:"למפתח אין הרשאה ללייב הזה",4400:"שם המשתמש לא תקין"}[e.code];
+  w.onclose=e=>{if(w!==crowd.ws)return;crowd.ws=null;releaseLive();if(document.hidden)return suspendLive();const stop={4401:"המפתח לא תקין",4403:"למפתח אין הרשאה ללייב הזה",4400:"שם המשתמש לא תקין"}[e.code];
     if(stop){crowd.want=false;return link("off",stop)}
-    const s=e.code===4404||e.code===4005||e.code===4429?30:Math.min(60,3*2**crowd.retry++);
-    link("try",(e.code===4404?"הלייב לא פעיל · "+handle:e.code===4005?"טרם זוהה לייב · "+handle:e.code===4429?"יותר מדי חיבורים פתוחים":pc?"TikFinity לא נמצא במחשב הזה":"החיבור נפל")+`, מנסה שוב בעוד ${s} שניות`);crowd.wait=setTimeout(connect,s*1000)}}
+    const s=e.code===4429?Math.min(300,60*2**crowd.retry++):e.code===4404||e.code===4005?45:Math.min(90,5*2**crowd.retry++);
+    link("try",(e.code===4404?"הלייב לא פעיל · "+handle:e.code===4005?"טרם זוהה לייב · "+handle:e.code===4429?"מגבלת חיבורים אצל ספק הלייב · "+handle:pc?"TikFinity לא נמצא במחשב הזה":"החיבור נפל")+`, מנסה שוב בעוד ${s} שניות`);crowd.wait=setTimeout(connect,s*1000)}}
 function demo(on){if(crowd.demo){clearInterval(crowd.demo);crowd.demo=0;crowdReset(1)}
   if(on){const N="דניאל נועה יואב מאיה איתי שירה עומר תמר רון ליאן אדם יעל גיא הילה נדב אורי".split(" ");crowdReset(1);if(G.phase==="play")crowd.open=true;
     crowd.demo=setInterval(()=>{const k=Math.floor(Math.random()*N.length);if(G.i<0||G.phase==="final")return heard("demo"+k,N[k],"","אני");const g=QS[G.i][2];heard("demo"+k,N[k],"","אבגד"[Math.random()<.45+.5*(k<4)?g:Math.floor(Math.random()*4)])},650)}
@@ -135,4 +168,14 @@ $("add").onsubmit=e=>{e.preventDefault();const n=$("c_name").value.trim();if(!n)
   if(win){p.out=0;p.p+=PRIZES[Math.max(0,G.i)];p.c++}$("added").textContent=`${n}: ${money(p.p)} בארנק`+(old&&!win?", כבר במשחק":"");$("c_name").value="";boards()};
 for(const b of document.querySelectorAll(".board"))b.onclick=()=>{table();$("table").showModal()};
 $("tclose").onclick=()=>$("table").close();$("table").onclick=e=>{if(e.target===$("table"))$("table").close()};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&crowd.want&&(!crowd.ws||crowd.ws.readyState>1))connect()});
+function resumeLive(){
+  clearTimeout(hiddenTimer);
+  if(!document.hidden&&crowd.want&&(!crowd.ws||crowd.ws.readyState>1))connect()
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)return resumeLive();
+  clearTimeout(crowd.wait);clearTimeout(hiddenTimer);
+  if(crowd.want)hiddenTimer=setTimeout(()=>{if(document.hidden)suspendLive()},5000)
+});
+window.addEventListener?.("pagehide",suspendLive);
+window.addEventListener?.("pageshow",e=>{if(e.persisted)resumeLive()});

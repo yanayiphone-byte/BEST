@@ -71,5 +71,20 @@ for(let game=0;game<2;game++){
 assert.equal(seen.size,30)
 run("heard('one','one','',''+(1+QS[0][2]));show();final()")
 assert.match(spoken.at(-1),/במקום הראשון, one.*1150/)
-console.log('PASS')
+let sent=[],released=false
+ctx.sock.readyState=1;ctx.sock.send=data=>sent.push(data);ctx.sock.onopen()
+assert.deepEqual(sent,["ping"])
+const prior=ctx.sock
+document.hidden=true;run("suspendLive();connect()")
+assert.equal(run("crowd.ws"),null)
+assert.equal(prior.onmessage,null)
+ctx.navigator.locks={request:(_,opts,cb)=>Promise.resolve(cb(null))}
+document.hidden=false;run("resumeLive()")
+assert.equal(run("crowd.ws"),null)
+ctx.navigator.locks.request=(_,opts,cb)=>cb({}).then(()=>released=true)
+run("connect()")
+assert.notEqual(ctx.sock,prior)
+ctx.sock.onclose({code:4429})
+assert.match(ids.cs.textContent,/מגבלת חיבורים/)
+setImmediate(()=>{assert.equal(released,true);console.log('PASS')})
 })
