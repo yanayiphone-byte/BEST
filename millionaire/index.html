@@ -670,10 +670,26 @@ function suspendLive(){
   if(!crowd.want)return;
   releaseLive();link("try","החיבור יתחדש בחזרה למשחק");
 }
+// The provider shares one quota across all four channels. Respect its reset time across reloads.
+function quotaWait(reason){
+  if(cfg.src==="pc")return false;
+  try{reason=reason||localStorage.liveReset}catch{}
+  const match=/^(day|hour|minute):(\d{13})$/.exec(reason||"");
+  if(!match)return false;
+  const reset=Number(match[2])+5000,delay=reset-Date.now();
+  if(delay<=0||delay>90000000)return false;
+  try{localStorage.liveReset=reason}catch{}
+  const label={day:"היומית",hour:"השעתית",minute:"לדקה"}[match[1]];
+  const time=new Date(reset).toLocaleTimeString("he-IL",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+  link("try","מכסת הלייב "+label+" נוצלה · ניסיון אוטומטי ב־"+time+" שעון ישראל");
+  crowd.wait=setTimeout(connect,delay);
+  return true
+}
 function connect(){
   releaseLive();
   if(!crowd.want)return link("off","לא מחובר");
   if(document.hidden)return suspendLive();
+  if(quotaWait())return;
   const current=generation;
   if(!navigator.locks?.request||cfg.src==="pc")return openLive();
   navigator.locks.request("millionaire-live",{ifAvailable:true},lock=>{
@@ -711,7 +727,8 @@ function openLive(){
   };
   w.onclose=e=>{if(w!==crowd.ws)return;crowd.ws=null;releaseLive();if(document.hidden)return suspendLive();const stop={4401:"המפתח לא תקין",4403:"למפתח אין הרשאה ללייב הזה",4400:"שם המשתמש לא תקין"}[e.code];
     if(stop){crowd.want=false;return link("off",stop)}
-    const s=e.code===4429?Math.min(300,60*2**crowd.retry++):e.code===4404||e.code===4005?45:Math.min(90,5*2**crowd.retry++);
+    if(e.code===4429&&quotaWait(e.reason))return;
+    const s=e.code===4429?Math.min(300,60*2**crowd.retry++):e.code===4404||e.code===4005?Math.min(180,30*2**crowd.retry++):Math.min(180,5*2**crowd.retry++);
     link("try",(e.code===4404?"הלייב לא פעיל · "+handle:e.code===4005?"טרם זוהה לייב · "+handle:e.code===4429?"מגבלת חיבורים אצל ספק הלייב · "+handle:pc?"TikFinity לא נמצא במחשב הזה":"החיבור נפל")+`, מנסה שוב בעוד ${s} שניות`);crowd.wait=setTimeout(connect,s*1000)}}
 function demo(on){if(crowd.demo){clearInterval(crowd.demo);crowd.demo=0;crowdReset(1)}
   if(on){const N="דניאל נועה יואב מאיה איתי שירה עומר תמר רון ליאן אדם יעל גיא הילה נדב אורי".split(" ");crowdReset(1);if(G.phase==="play")crowd.open=true;
